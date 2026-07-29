@@ -1,0 +1,19 @@
+import { initializeApp } from "firebase/app";
+
+
+  import { initializeApp } from "firebase/app";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBjh3tAU8hk5aXpIr8iH2q3chcphkpICLs",
+  authDomain: "isokohub-db072.firebaseapp.com",
+  projectId: "isokohub-db072",
+  storageBucket: "isokohub-db072.firebasestorage.app",
+  messagingSenderId: "1027300696138",
+  appId: "1:1027300696138:web:2118baa8783c20916886b3",
+  measurementId: "G-H0HYQ2EHD5"
+};
+
+const app = initializeApp(firebaseConfig);
+
+export default app;
+ 
