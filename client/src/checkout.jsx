@@ -12,7 +12,6 @@ function Checkout() {
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Calculate total with quantity
   const total = cartItems.reduce(
     (sum, item) => sum + Number(item.price) * (item.quantity || 1),
     0
@@ -29,7 +28,32 @@ function Checkout() {
     setLoading(true);
 
     try {
-      // Get logged in user
+      // PayPack Payment
+      const paymentResponse = await fetch(
+        "http://localhost:5000/paypack/cashin",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            amount: total,
+            number: phone,
+          }),
+        }
+      );
+
+      const paymentData = await paymentResponse.json();
+
+      if (!paymentResponse.ok) {
+        alert(paymentData.error || "Payment Failed");
+        setLoading(false);
+        return;
+      }
+
+      alert("📲 Reba telefoni yawe wemere kwishyura.");
+
+      // Logged User
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -40,17 +64,20 @@ function Checkout() {
         return;
       }
 
-      // Create order
+      // Save Order
       const { data: order, error: orderError } = await supabase
         .from("orders")
         .insert([
           {
             user_id: user.id,
             customer_name: customerName,
-            phone: phone,
-            address: address,
-            total: total,
+            phone,
+            address,
+            total,
             status: "Pending",
+            payment_status: "Pending",
+            payment_method: "PayPack",
+            payment_ref: paymentData.payment.ref,
           },
         ])
         .select()
@@ -62,7 +89,7 @@ function Checkout() {
         return;
       }
 
-      // Create order items
+      // Save Order Items
       const orderItems = cartItems.map((item) => ({
         order_id: order.id,
         product_id: item.id,
@@ -83,22 +110,28 @@ function Checkout() {
 
       clearCart();
 
-      alert("✅ Order yawe yakiriwe neza!");
+      alert(
+        "✅ Order yawe yoherejwe. Tegereza kwemeza payment kuri Mobile Money."
+      );
 
       navigate("/");
-    } catch (error) {
-      console.error(error);
-      alert("Habaye ikibazo.");
+    } catch (err) {
+      console.error(err);
+      alert("Habaye ikibazo kuri server.");
     }
 
     setLoading(false);
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-8">
-      <h1 className="text-4xl font-bold mb-8">
-        🛍️ Checkout
-      </h1>
+    <div
+      style={{
+        maxWidth: "800px",
+        margin: "40px auto",
+        padding: "20px",
+      }}
+    >
+      <h1>🛍️ Checkout</h1>
 
       <form onSubmit={handleCheckout}>
         <input
@@ -106,43 +139,58 @@ function Checkout() {
           placeholder="Amazina yawe"
           value={customerName}
           onChange={(e) => setCustomerName(e.target.value)}
-          className="w-full border rounded p-3 mb-4"
           required
+          style={{
+            width: "100%",
+            padding: "12px",
+            marginBottom: "15px",
+          }}
         />
 
         <input
           type="text"
-          placeholder="Telefone"
+          placeholder="Telefone (07XXXXXXXX)"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          className="w-full border rounded p-3 mb-4"
           required
+          style={{
+            width: "100%",
+            padding: "12px",
+            marginBottom: "15px",
+          }}
         />
 
         <textarea
           placeholder="Aderesi"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          className="w-full border rounded p-3 mb-4"
-          rows="4"
           required
+          rows={4}
+          style={{
+            width: "100%",
+            padding: "12px",
+            marginBottom: "20px",
+          }}
         />
 
-        <div className="bg-gray-100 rounded p-5 mb-5">
-          <h2 className="text-2xl font-bold">
-            Total: {total} RWF
-          </h2>
-
-          <p className="text-gray-600 mt-2">
-            Ibicuruzwa: {cartItems.length}
-          </p>
-
-          <hr className="my-4" />
+        <div
+          style={{
+            background: "#f4f4f4",
+            padding: "20px",
+            borderRadius: "10px",
+            marginBottom: "20px",
+          }}
+        >
+          <h2>Total: {total} RWF</h2>
 
           {cartItems.map((item) => (
             <div
               key={item.id}
-              className="flex justify-between py-2"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                marginTop: "10px",
+              }}
             >
               <span>
                 {item.name} × {item.quantity || 1}
@@ -158,9 +206,18 @@ function Checkout() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-green-600 text-white py-4 rounded-lg hover:bg-green-700"
+          style={{
+            width: "100%",
+            background: "green",
+            color: "white",
+            padding: "15px",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
+            fontSize: "18px",
+          }}
         >
-          {loading ? "Processing..." : "✅ Confirm Order"}
+          {loading ? "Processing..." : "💳 Pay with Mobile Money"}
         </button>
       </form>
     </div>
